@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>습관 추적 캘린더 대시보드 (2026)</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #37352f;
+            --border-color: #e9e9e6;
+            --subtle-bg: #f7f7f5;
+            --gray-text: #787774;
+            
+            /* 습관별 고유 색상 설정 */
+            --color-h1: #2ebaee; /* 파랑 */
+            --color-h2: #00b06b; /* 초록 */
+            --color-h3: #875cff; /* 보라 */
+            --color-h4: #ff9100; /* 주황 */
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 80px;
+            min-height: 1150px;
+        }
+
+        .dashboard-container {
+            width: 100%;
+            max-width: 1100px;
+        }
+
+        /* 1. 습관 편집 및 관리 영역 */
+        .habit-manager {
+            background-color: var(--subtle-bg);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .habit-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .habit-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .habit-input-group label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--gray-text);
+        }
+
+        .habit-input-group input[type="text"] {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .habit-input-group input[type="text"]:focus {
+            border-color: #58a6ff;
+        }
+
+        /* 오늘 날짜 체크 영역 */
+        .today-tracker {
+            border-top: 1px solid var(--border-color);
+            padding-top: 16px;
+        }
+
+        .date-selector-wrapper {
+            margin-bottom: 12px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .date-selector-wrapper input[type="date"] {
+            padding: 4px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .habit-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 6px 12px;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            user-select: none;
+        }
+
+        /* 2. 달력 레이아웃 (가로 정렬) */
+        .calendars-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .calendar-card {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            background-color: #fff;
+        }
+
+        .calendar-header {
+            font-weight: 700;
+            font-size: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .achievement-rate {
+            font-size: 12px;
+            color: var(--gray-text);
+            font-weight: normal;
+            background: var(--subtle-bg);
+            padding: 20px 8px;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .weekdays-row {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gray-text);
+            margin-bottom: 8px;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            row-gap: 6px;
+            column-gap: 4px;
+        }
+
+        /* 날짜 기본 셀 */
+        .day-cell {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            position: relative;
+            font-size: 11px;
+            font-family: "JetBrains Mono", monospace;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 1px solid transparent;
+            background-color: var(--subtle-bg);
+            color: var(--text-color);
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .day-cell.other-month {
+            background-color: transparent;
+            color: transparent;
+            pointer-events: none;
+            border: none;
+        }
+
+        .day-cell.selected {
+            border: 2px solid #37352f !important;
+            font-weight: bold;
+        }
+
+        .day-cell .day-number {
+            position: absolute;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.75);
+            padding: 1px 3px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+
+        /* 2x2 분할 그리드 시스템 */
+        .habit-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            z-index: 1;
+        }
+
+        .quadrant {
+            width: 100%;
+            height: 100%;
+            transition: background-color 0.2s;
+        }
+        
+        /* 각 분할 영역 색상 활성화 */
+        .quadrant.h1.active { background-color: var(--color-h1); }
+        .quadrant.h2.active { background-color: var(--color-h2); }
+        .quadrant.h3.active { background-color: var(--color-h3); }
+        .quadrant.h4.active { background-color: var(--color-h4); }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <!-- 1. 설정 및 입력 관리자 -->
+    <div class="habit-manager">
+        <div class="section-title">
+            <span>⚙️ 4대 습관 관리 및 데일리 기록</span>
+        </div>
+        
+        <!-- 습관 이름 지정 칸 -->
+        <div class="habit-inputs">
+            <div class="habit-input-group">
+                <label>습관 1 (좌상단 · 파랑)</label>
+                <input type="text" id="input-h1" value="운동하기" oninput="updateHabitNames()">
+            </div>
+            <div class="habit-input-group">
+                <label>습관 2 (우상단 · 초록)</label>
+                <input type="text" id="input-h2" value="독서하기" oninput="updateHabitNames()">
+            </div>
+            <div class="habit-input-group">
+                <label>습관 3 (좌하단 · 보라)</label>
+                <input type="text" id="input-h3" value="코딩공부" oninput="updateHabitNames()">
+            </div>
+            <div class="habit-input-group">
+                <label>습관 4 (우하단 · 주황)</label>
+                <input type="text" id="input-h4" value="명상하기" oninput="updateHabitNames()">
+            </div>
+        </div>
+
+        <!-- 일괄 체크 및 기록 선택기 -->
+        <div class="today-tracker">
+            <div class="date-selector-wrapper">
+                <label for="target-date">📅 기록할 날짜 선택:</label>
+                <input type="date" id="target-date" value="2026-07-05" onchange="onDateSelectionChange()">
+            </div>
+            <div class="habit-checkboxes">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="check-h1" onchange="toggleHabitState(1)">
+                    <span id="label-h1" style="color: var(--color-h1); font-weight:600;">운동하기</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="check-h2" onchange="toggleHabitState(2)">
+                    <span id="label-h2" style="color: var(--color-h2); font-weight:600;">독서하기</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="check-h3" onchange="toggleHabitState(3)">
+                    <span id="label-h3" style="color: var(--color-h3); font-weight:600;">코딩공부</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="check-h4" onchange="toggleHabitState(4)">
+                    <span id="label-h4" style="color: var(--color-h4); font-weight:600;">명상하기</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 가로 달력 띄우기 (7, 8, 9월) -->
+    <div class="calendars-grid">
+        <!-- 7월 달력 -->
+        <div class="calendar-card" id="cal-month-7">
+            <div class="calendar-header">
+                <span>July 2026</span>
+                <span class="achievement-rate" id="rate-7">0.0%</span>
+            </div>
+            <div class="weekdays-row">
+                <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+            </div>
+            <div class="days-grid" id="grid-7"></div>
+        </div>
+
+        <!-- 8월 달력 -->
+        <div class="calendar-card" id="cal-month-8">
+            <div class="calendar-header">
+                <span>August 2026</span>
+                <span class="achievement-rate" id="rate-8">0.0%</span>
+            </div>
+            <div class="weekdays-row">
+                <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+            </div>
+            <div class="days-grid" id="grid-8"></div>
+        </div>
+
+        <!-- 9월 달력 -->
+        <div class="calendar-card" id="cal-month-9">
+            <div class="calendar-header">
+                <span>September 2026</span>
+                <span class="achievement-rate" id="rate-9">0.0%</span>
+            </div>
+            <div class="weekdays-row">
+                <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+            </div>
+            <div class="days-grid" id="grid-9"></div>
+        </div>
+
+                <!-- 10월 달력 -->
+        <div class="calendar-card" id="cal-month-10">
+            <div class="calendar-header">
+                <span>October 2026</span>
+                <span class="achievement-rate" id="rate-10">0.0%</span>
+            </div>
+            <div class="weekdays-row">
+                <div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div><div>Su</div>
+            </div>
+            <div class="days-grid" id="grid-10"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 상태 저장 구조: { "YYYY-MM-DD": [false, false, false, false] }
+    let habitData = JSON.parse(localStorage.getItem('notion_habit_data_2026')) || {};
+    let habitNames = JSON.parse(localStorage.getItem('notion_habit_names_2026')) || ["운동하기", "독서하기", "코딩공부", "명상하기"];
+    
+    // 초기 로드 시 날짜를 2026년 7월 5일로 고정 세팅 (요청 기준 시점 대응)
+    let selectedDateStr = "2026-07-05";
+
+    window.onload = function() {
+        document.getElementById('target-date').value = selectedDateStr;
+        
+        // 이름 세팅
+        for(let i=0; i<4; i++) {
+            document.getElementById(`input-h${i+1}`).value = habitNames[i];
+        }
+        
+        updateHabitNames();
+        renderAllCalendars();
+        loadDateRecord(selectedDateStr);
+    };
+
+    function updateHabitNames() {
+        for(let i=1; i<=4; i++) {
+            const nameVal = document.getElementById(`input-h${i}`).value || `습관 ${i}`;
+            habitNames[i-1] = nameVal;
+            document.getElementById(`label-h${i}`).innerText = nameVal;
+        }
+        localStorage.setItem('notion_habit_names_2026', JSON.stringify(habitNames));
+    }
+
+    // 특정 날짜 선택 변경 시
+    function onDateSelectionChange() {
+        selectedDateStr = document.getElementById('target-date').value;
+        loadDateRecord(selectedDateStr);
+        highlightSelectedDate();
+    }
+
+    function loadDateRecord(dateStr) {
+        if (!habitData[dateStr]) {
+            habitData[dateStr] = [false, false, false, false];
+        }
+        const record = habitData[dateStr];
+        for(let i=1; i<=4; i++) {
+            document.getElementById(`check-h${i}`).checked = record[i-1];
+        }
+    }
+
+    // 체크박스 클릭 처리
+    function toggleHabitState(habitIndex) {
+        const isChecked = document.getElementById(`check-h${habitIndex}`).checked;
+        if (!habitData[selectedDateStr]) {
+            habitData[selectedDateStr] = [false, false, false, false];
+        }
+        habitData[selectedDateStr][habitIndex-1] = isChecked;
+        
+        // 세이브 데이터 업데이트
+        localStorage.setItem('notion_habit_data_2026', JSON.stringify(habitData));
+        
+        // 달력 셀 리렌더링 및 진행률 갱신
+        renderAllCalendars();
+    }
+
+    // 달력 내부 날짜 클릭 시 상단 선택일 변경 동기화
+    function selectDateFromCalendar(dateStr) {
+        document.getElementById('target-date').value = dateStr;
+        selectedDateStr = dateStr;
+        loadDateRecord(dateStr);
+        highlightSelectedDate();
+    }
+
+    function highlightSelectedDate() {
+        document.querySelectorAll('.day-cell').forEach(cell => {
+            if(cell.getAttribute('data-date') === selectedDateStr) {
+                cell.classList.add('selected');
+            } else {
+                cell.classList.remove('selected');
+            }
+        });
+    }
+
+    // 2026년도 특정 월 달력 생성 그리드 함수
+    function buildMonthCalendar(year, month, gridId) {
+        const gridElement = document.getElementById(gridId);
+        gridElement.innerHTML = '';
+
+        // 월 시작일과 끝일 정보 계산
+        // Javascript Month는 0부터 시작함 (7월 = index 6)
+        const firstDay = new Date(year, month - 1, 1);
+        const lastDay = new Date(year, month, 0);
+        
+        const totalDays = lastDay.getDate();
+        // 월요일(1) 시작 기준으로 공백(pad) 처리하기 위해 보정 (0: 일요일 -> 6칸 비움)
+        let startDayOfWeek = firstDay.getDay(); 
+        let pad = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
+
+        // 비어있는 칸 생성
+        for (let i = 0; i < pad; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'day-cell other-month';
+            gridElement.appendChild(emptyCell);
+        }
+
+        let completedDaysInMonth = 0;
+
+        // 날짜 채우기
+        for (let day = 1; day <= totalDays; day++) {
+            const formattedMonth = String(month).padStart(2, '0');
+            const formattedDay = String(day).padStart(2, '0');
+            const currentDateStr = `${year}-${formattedMonth}-${formattedDay}`;
+
+            const cell = document.createElement('div');
+            cell.className = 'day-cell';
+            cell.setAttribute('data-date', currentDateStr);
+            if(currentDateStr === selectedDateStr) cell.classList.add('selected');
+
+            // 2x2 서브쿼드런트 배경 레이아웃 생성
+            const habitGrid = document.createElement('div');
+            habitGrid.className = 'habit-grid';
+
+            const record = habitData[currentDateStr] || [false, false, false, false];
+            
+            let dayHasAnyDone = false;
+            for(let h=1; h<=4; h++) {
+                const quad = document.createElement('div');
+                quad.className = `quadrant h${h}`;
+                if(record[h-1]) {
+                    quad.classList.add('active');
+                    dayHasAnyDone = true;
+                }
+                habitGrid.appendChild(quad);
+            }
+            
+            if(record[0] && record[1] && record[2] && record[3]) {
+                completedDaysInMonth++; // 4개 전부 다 채운 날 카운트
+            }
+
+            const numSpan = document.createElement('span');
+            numSpan.className = 'day-number';
+            numSpan.innerText = day;
+
+            cell.appendChild(habitGrid);
+            cell.appendChild(numSpan);
+            
+            cell.onclick = function() {
+                selectDateFromCalendar(currentDateStr);
+            };
+
+            gridElement.appendChild(cell);
+        }
+
+        // 해당 월 퍼센티지 갱신 (전체 4개 습관 다 달성한 일수 비율 혹은 총 달성 칸 수 기준)
+        // 여기서는 직관적으로 4개 완벽 달성일 비율을 계산하거나 전체 매트릭스 달성률로 매핑
+        let totalMatrixSlots = totalDays * 4;
+        let checkedSlots = 0;
+        for(let d=1; d<=totalDays; d++) {
+            const formattedMonth = String(month).padStart(2, '0');
+            const formattedDay = String(d).padStart(2, '0');
+            const cStr = `${year}-${formattedMonth}-${formattedDay}`;
+            const rec = habitData[cStr] || [false, false, false, false];
+            checkedSlots += rec.filter(Boolean).length;
+        }
+        
+        const pct = totalMatrixSlots > 0 ? ((checkedSlots / totalMatrixSlots) * 100).toFixed(1) : 0;
+        document.getElementById(`rate-${month}`).innerText = `달성률: ${pct}%`;
+    }
+
+    function renderAllCalendars() {
+        buildMonthCalendar(2026, 7, 'grid-7');
+        buildMonthCalendar(2026, 8, 'grid-8');
+        buildMonthCalendar(2026, 9, 'grid-9');
+        buildMonthCalendar(2026, 10, 'grid-10');
+        highlightSelectedDate();
+    }
+</script>
+
+</body>
+</html>
